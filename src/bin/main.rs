@@ -49,29 +49,19 @@ async fn main(_spawner: Spawner) {
 
     let mut display = Ssd1306::new(i2c1, Ssd1306Address::High).await;
 
-    Timer::after_millis(500).await;
-
     const SPIRTE_W: u8 = 128;
     const SPIRTE_H: u8 = 33;
 
     let sprt1 = Sprite::new(SPIRTE_W, SPIRTE_H, 0, 4);
-    for i in 0..SPIRTE_W {
-        for j in 0..SPIRTE_H {
-            sprt1.draw_point_to(&mut display, i, j, Color1Bit::White);
-        }
-    }
+    sprt1.fill_with(&mut display, Color1Bit::White);
+    sprt1.push_to(&mut display).await;
 
     const SPIRTE_W2: u8 = 20;
     const SPIRTE_H2: u8 = 20;
 
-    let sprt2 = Sprite::new(SPIRTE_W2, SPIRTE_H2, 4, 6);
-    for i in 0..SPIRTE_W2 {
-        for j in 0..SPIRTE_H2 {
-            sprt2.draw_point_to(&mut display, i, j, Color1Bit::Black);
-        }
-    }
+    let sprt2 = Sprite::new(SPIRTE_W2, SPIRTE_H2, 4, 12);
+    sprt2.fill_with(&mut display, Color1Bit::Black);
 
-    sprt1.push_to(&mut display).await;
     sprt2.push_to(&mut display).await;
 
     loop {
@@ -272,6 +262,7 @@ enum Ssd1306MemoryMode {
     Vertical = 0x01,
 }
 
+#[derive(Clone, Copy)]
 enum Color1Bit {
     Black,
     White,
@@ -435,6 +426,17 @@ impl Sprite {
             screen
                 .push(&write_buff[..=self.width as usize], page, self.x_offset)
                 .await;
+        }
+    }
+
+    fn fill_with<I>(&self, screen: &mut Ssd1306<I>, color: Color1Bit)
+    where
+        I: embedded_hal_async::i2c::I2c,
+    {
+        for i in 0..self.width {
+            for j in 0..self.height {
+                self.draw_point_to(screen, i, j, color);
+            }
         }
     }
 
