@@ -30,4 +30,4 @@ DEFMT_LOG = "info"
 [alias]
 # Default bin to execute
 # TODO (-): change if change bin name
-rb = "--release --bin temp-humid"
+rmain = "run --release --bin temp-humid"
