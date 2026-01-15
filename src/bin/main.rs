@@ -53,16 +53,18 @@ async fn main(_spawner: embassy_executor::Spawner) {
     const SPIRTE_H: u8 = 33;
 
     let sprt1 = Sprite::new(SPIRTE_W, SPIRTE_H, 0, 4);
-    sprt1.fill_with(&mut display, Color1Bit::White);
+    sprt1.fill_with(&mut display, Color1Bit::Black);
+    sprt1.draw_str_to(&mut display, 12, 8, Color1Bit::White, "I'm invincible");
+
     sprt1.push_to(&mut display).await;
 
-    const SPIRTE_W2: u8 = 31;
-    const SPIRTE_H2: u8 = 31;
+    // const SPIRTE_W2: u8 = 31;
+    // const SPIRTE_H2: u8 = 31;
 
-    let sprt2 = Sprite::new(SPIRTE_W2, SPIRTE_H2, 4, 12);
-    sprt2.fill_with(&mut display, Color1Bit::Black);
+    // let sprt2 = Sprite::new(SPIRTE_W2, SPIRTE_H2, 4, 12);
+    // sprt2.fill_with(&mut display, Color1Bit::Black);
 
-    sprt2.push_to(&mut display).await;
+    // sprt2.push_to(&mut display).await;
 
     loop {
         // if button.is_low() {
