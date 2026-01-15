@@ -336,7 +336,7 @@ impl Sprite {
     fn get_page_index_range(&self) -> (u8, u8) {
         (
             ((self.y_offset + 8) / 8) - 1,
-            (self.y_offset + self.height + 8) / 8,
+            (self.y_offset + self.height).div_ceil(8),
         )
     }
 

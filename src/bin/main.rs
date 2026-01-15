@@ -1,11 +1,13 @@
 #![no_main]
 #![no_std]
 // For when developing
-#![allow(dead_code)]
-#![allow(unused_variables)]
-#![allow(unused_imports)]
+// #![allow(dead_code)]
+// #![allow(unused_variables)]
+// #![allow(unused_imports)]
 
+use heapless::String;
 use temp_humid as _;
+use temp_humid::sht3x_blocking::{Sht3x, Sht3xAddress};
 use temp_humid::ssd1306::{Color1Bit, Sprite, Ssd1306, Ssd1306Address};
 
 use defmt::*;
@@ -28,7 +30,6 @@ async fn main(_spawner: embassy_executor::Spawner) {
     info!("STM32 started...");
 
     let mut led = gpio::Output::new(perp.PC13, gpio::Level::High, gpio::Speed::Low);
-    let button = gpio::Input::new(perp.PA0, gpio::Pull::Up);
 
     // embassy_stm32::pac::AFIO
     //     .mapr()
@@ -44,41 +45,45 @@ async fn main(_spawner: embassy_executor::Spawner) {
         i2c::Config::default(),
     );
 
-    // sensor_init(&mut i2c1).await;
-    // let mut sensor = Sht3x::new(i2c1, Sht3xAddress::Low).await;
+    let i2c2 = i2c::I2c::new_blocking(perp.I2C2, perp.PB10, perp.PB11, i2c::Config::default());
 
+    let mut sensor = Sht3x::new(i2c2, Sht3xAddress::Low);
     let mut display = Ssd1306::new(i2c1, Ssd1306Address::High).await;
 
     const SPIRTE_W: u8 = 128;
-    const SPIRTE_H: u8 = 33;
+    const SPIRTE_H: u8 = 32;
 
-    let sprt1 = Sprite::new(SPIRTE_W, SPIRTE_H, 0, 4);
+    let sprt1 = Sprite::new(SPIRTE_W, SPIRTE_H, 0, 0);
     sprt1.fill_with(&mut display, Color1Bit::Black);
     sprt1.draw_str_to(&mut display, 12, 8, Color1Bit::White, "I'm invincible");
-
     sprt1.push_to(&mut display).await;
 
-    // const SPIRTE_W2: u8 = 31;
-    // const SPIRTE_H2: u8 = 31;
-
-    // let sprt2 = Sprite::new(SPIRTE_W2, SPIRTE_H2, 4, 12);
-    // sprt2.fill_with(&mut display, Color1Bit::Black);
-
-    // sprt2.push_to(&mut display).await;
-
     loop {
-        // if button.is_low() {
-        //     led.set_low();
-        //     sensor.read().await;
-        //     info!(
-        //         "SHT3x read: temp {=f32}, humid {=f32}",
-        //         sensor.temperature, sensor.humidity
-        //     );
+        led.set_low();
+        sensor.read().await;
 
-        //     Timer::after_millis(1000).await;
-        // }
-        // led.set_high();
-        led.toggle();
+        sprt1.fill_with(&mut display, Color1Bit::Black);
+        {
+            let info: String<22> = heapless::format!("Temperature: {:.3} C", sensor.temperature)
+                .expect("[error] -- write string 1");
+            sprt1.draw_str_to(&mut display, 4, 4, Color1Bit::White, &info);
+        }
+
+        {
+            let info: String<22> = heapless::format!("Humidity: {:.3} %", sensor.humidity)
+                .expect("[error] -- write string 2");
+            sprt1.draw_str_to(&mut display, 4, 16, Color1Bit::White, &info);
+        }
+
+        sprt1.push_to(&mut display).await;
+
+        // info!(
+        //     "Value read: C={}, H={}",
+        //     sensor.temperature, sensor.humidity
+        // );
+
         Timer::after_millis(200).await;
+        led.set_high();
+        Timer::after_millis(300).await;
     }
 }
