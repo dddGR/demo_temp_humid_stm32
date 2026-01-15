@@ -5,6 +5,9 @@ use defmt_rtt as _; // global logger
 use embassy_stm32 as _;
 use panic_probe as _;
 
+pub mod sht3x;
+pub mod ssd1306;
+
 // same panicking *behavior* as `panic-probe` but doesn't print a panic message
 // this prevents the panic message being printed *twice* when `defmt::panic` is invoked
 #[defmt::panic_handler]

@@ -1,6 +1,6 @@
 [package]
 authors = ["dddGR <dddmake.zero@gmail.com>"]
-name = "rotating_cube"
+name = "temp_humid"
 edition = "2024"
 version = "0.1.0"
 
@@ -8,14 +8,14 @@ version = "0.1.0"
 # To run all the tests via `cargo test` the tests need to be explicitly disabled for the binary targets
 # If you use a standard main.rs file the following is sufficient:
 [[bin]]
-name = "cube"
-path = "src/bin/main.rs"
+name = "temp-humid"
+path = "./src/bin/main.rs"
 test = false
 
 # TODO (-): add file name
 # [[bin]]
 # name = "sht3x"
-# path = "src/bin/sht3x.rs"
+# path = "./src/bin/sht3x.rs"
 # test = false
 
 

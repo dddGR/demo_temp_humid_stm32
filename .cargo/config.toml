@@ -28,7 +28,6 @@ target = "thumbv7m-none-eabi" # Cortex-M3
 DEFMT_LOG = "info"
 
 [alias]
-# `cargo rb foo` will expand to `cargo run --bin foo`
-rb = "run --bin"
-# `cargo rrb foo` will expand to `cargo run --release --bin foo`
-rrb = "run --release --bin"
+# Default bin to execute
+# TODO (-): change if change bin name
+rb = "--release --bin temp-humid"
