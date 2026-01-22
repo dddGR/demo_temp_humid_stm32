@@ -5,17 +5,20 @@
 // #![allow(unused_variables)]
 // #![allow(unused_imports)]
 
-use heapless::String;
 use temp_humid as _;
-use temp_humid::sht3x_blocking::{Sht3x, Sht3xAddress};
+use temp_humid::sht3x::{Sht3x, Sht3xAddress};
 use temp_humid::ssd1306::{Color1Bit, Sprite, Ssd1306, Ssd1306Address};
 
+use core::cell::RefCell;
 use defmt::*;
 use embassy_stm32::{bind_interrupts, gpio, i2c, peripherals};
 use embassy_time::Timer;
+use heapless::String;
 
 /* ===================================================== */
 /* ===================================================== */
+const SPIRTE_W: u8 = 128;
+const SPIRTE_H: u8 = 32;
 
 bind_interrupts!(struct Irqs {
     I2C1_EV => i2c::EventInterruptHandler<peripherals::I2C1>;
@@ -45,13 +48,9 @@ async fn main(_spawner: embassy_executor::Spawner) {
         i2c::Config::default(),
     );
 
-    let i2c2 = i2c::I2c::new_blocking(perp.I2C2, perp.PB10, perp.PB11, i2c::Config::default());
-
-    let mut sensor = Sht3x::new(i2c2, Sht3xAddress::Low);
-    let mut screen = Ssd1306::new(i2c1, Ssd1306Address::High).await;
-
-    const SPIRTE_W: u8 = 128;
-    const SPIRTE_H: u8 = 32;
+    let shared_i2c = RefCell::new(i2c1);
+    let mut screen = Ssd1306::new(&shared_i2c, Ssd1306Address::High).await;
+    let mut sensor = Sht3x::new(&shared_i2c, Sht3xAddress::Low).await;
 
     let sprt1 = Sprite::new(SPIRTE_W, SPIRTE_H, 0, 0);
     sprt1.fill_with(&mut screen, Color1Bit::Black);

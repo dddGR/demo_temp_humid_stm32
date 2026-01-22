@@ -1,3 +1,6 @@
+#![allow(clippy::await_holding_refcell_ref)]
+
+use core::cell::RefCell;
 use embedded_hal_async::i2c::I2c;
 
 /* ===================================================== */
@@ -76,7 +79,7 @@ macro_rules! set_values {
 }
 
 impl CommandSet {
-    pub async fn send_to(self, screen: &mut Ssd1306<impl I2c>) {
+    pub async fn send_to<I: I2c>(self, dev: &mut Ssd1306<'_, I>) {
         let buff_len;
         // [0]=0x00 already command byte for ssd1306,
         // the rest 3 bytes is map to command to send out.
@@ -98,9 +101,9 @@ impl CommandSet {
             CommandSet::PageAddress(min, max) => set_values!(0x22, min, max),
             CommandSet::ColumnAddress(min, max) => set_values!(0x21, min, max),
         };
-        screen
-            .i2c_bus
-            .write(screen.address, &buff[..=buff_len])
+
+        let mut i2c = dev.i2c.borrow_mut();
+        i2c.write(dev.address, &buff[..=buff_len])
             .await
             .expect("[error] -- send cmd via i2c");
     }
@@ -108,17 +111,17 @@ impl CommandSet {
 
 /* ===================================================== */
 /* MAIN STRUCT ========================================= */
-pub struct Ssd1306<I: I2c> {
-    pub i2c_bus: I,
+pub struct Ssd1306<'a, I: I2c> {
+    pub i2c: &'a RefCell<I>,
     pub address: u8,
     buffer: [u8; SSD1306_BUFFER_SIZE],
 }
 
-impl<I: I2c> Ssd1306<I> {
-    pub async fn new(i2c_bus: I, address: Ssd1306Address) -> Self {
+impl<'a, I: I2c> Ssd1306<'a, I> {
+    pub async fn new(i2c_bus: &'a RefCell<I>, address: Ssd1306Address) -> Self {
         let buffer = [0u8; SSD1306_BUFFER_SIZE];
         let mut display = Self {
-            i2c_bus,
+            i2c: i2c_bus,
             address: address as u8,
             buffer,
         };
@@ -170,8 +173,9 @@ impl<I: I2c> Ssd1306<I> {
         for page in self.buffer.chunks(SSD1306_WIDTH) {
             let mut temp_buff = [SSD1306_DATA_BYTE; SSD1306_WIDTH + 1];
             temp_buff[1..(page.len() + 1)].copy_from_slice(page);
-            self.i2c_bus
-                .write(self.address, &temp_buff)
+
+            let mut i2c = self.i2c.borrow_mut();
+            i2c.write(self.address, &temp_buff)
                 .await
                 .expect("[failed] -- write to screen");
         }
@@ -186,8 +190,8 @@ impl<I: I2c> Ssd1306<I> {
             .send_to(self)
             .await;
 
-        self.i2c_bus
-            .write(self.address, buffer)
+        let mut i2c = self.i2c.borrow_mut();
+        i2c.write(self.address, buffer)
             .await
             .expect("[failed] -- write to screen");
     }
@@ -238,7 +242,7 @@ impl Sprite {
     }
 
     /// push the frame buffer correspond to sprite to the display
-    pub async fn push_to<I: I2c>(&self, screen: &mut Ssd1306<I>) {
+    pub async fn push_to<I: I2c>(&self, screen: &mut Ssd1306<'_, I>) {
         // send the part of the screen buffer contain the
         // sprite to the screen
         let mut write_buff = [SSD1306_DATA_BYTE; SSD1306_WIDTH + 1];

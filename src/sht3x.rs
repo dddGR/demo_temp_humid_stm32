@@ -1,3 +1,8 @@
+#![allow(clippy::await_holding_refcell_ref)]
+
+use core::cell::RefCell;
+use embedded_hal_async::i2c::I2c;
+
 /* ===================================================== */
 /* SHT3X =============================================== */
 
@@ -17,37 +22,33 @@ pub enum Command {
 }
 
 impl Command {
-    pub async fn send_to<I: embedded_hal_async::i2c::I2c>(self, sensor: &mut Sht3x<I>) {
+    pub async fn send_to<I: I2c>(self, dev: &mut Sht3x<'_, I>) {
         let write_buffer: [u8; 2] = match self {
             Command::SoftReset => [0x30, 0xA2],
             Command::MeasureMediumCS => [0x2C, 0x0D],
         };
 
-        sensor
-            .i2c_bus
-            .write(sensor.address, &write_buffer)
+        let mut i2c = dev.i2c_bus.borrow_mut();
+        i2c.write(dev.address, &write_buffer)
             .await
-            .expect("[error] sensor request measure.");
+            .expect("[error] sensor request measure");
     }
 }
 
 /* ===================================================== */
 /* STRUCT ============================================== */
-pub struct Sht3x<I>
+pub struct Sht3x<'a, I>
 where
-    I: embedded_hal_async::i2c::I2c,
+    I: I2c,
 {
-    i2c_bus: I,
+    i2c_bus: &'a RefCell<I>,
     address: u8,
-    temperature: f32,
-    humidity: f32,
+    pub temperature: f32,
+    pub humidity: f32,
 }
 
-impl<I> Sht3x<I>
-where
-    I: embedded_hal_async::i2c::I2c,
-{
-    pub async fn new(i2c_bus: I, address: Sht3xAddress) -> Self {
+impl<'a, I: I2c> Sht3x<'a, I> {
+    pub async fn new(i2c_bus: &'a RefCell<I>, address: Sht3xAddress) -> Self {
         let mut sensor = Self {
             i2c_bus,
             address: address as u8,
@@ -60,12 +61,12 @@ where
 
     pub async fn read(&mut self) {
         Command::MeasureMediumCS.send_to(self).await;
-
         embassy_time::Timer::after_millis(10).await;
+
         let mut read_buffer = [0u8; SHT3X_NUM_BYTE_READ];
 
-        self.i2c_bus
-            .read(self.address, &mut read_buffer)
+        let mut i2c = self.i2c_bus.borrow_mut();
+        i2c.read(self.address, &mut read_buffer)
             .await
             .expect("[error] sensor read");
 

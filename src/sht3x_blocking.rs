@@ -1,3 +1,4 @@
+use core::cell::RefCell;
 use embedded_hal::i2c::I2c;
 
 /* ===================================================== */
@@ -25,30 +26,29 @@ impl Command {
             Command::MeasureMediumCS => [0x2C, 0x0D],
         };
 
-        sensor
-            .i2c_bus
-            .write(sensor.address, &write_buffer)
-            .expect("[error] sensor request measure.");
+        let mut i2c = sensor.i2c_bus.borrow_mut();
+        i2c.write(sensor.address, &write_buffer)
+            .expect("[error] sensor request measure");
     }
 }
 
 /* ===================================================== */
 /* STRUCT ============================================== */
-pub struct Sht3x<I>
+pub struct Sht3x<'a, I>
 where
     I: I2c,
 {
-    i2c_bus: I,
+    i2c_bus: &'a RefCell<I>,
     address: u8,
     pub temperature: f32,
     pub humidity: f32,
 }
 
-impl<I> Sht3x<I>
+impl<'a, I> Sht3x<'a, I>
 where
     I: I2c,
 {
-    pub fn new(i2c_bus: I, address: Sht3xAddress) -> Self {
+    pub fn new(i2c_bus: &'a RefCell<I>, address: Sht3xAddress) -> Self {
         let mut sensor = Self {
             i2c_bus,
             address: address as u8,
@@ -65,8 +65,8 @@ where
 
         let mut read_buffer = [0u8; SHT3X_NUM_BYTE_READ];
 
-        self.i2c_bus
-            .read(self.address, &mut read_buffer)
+        let mut i2c = self.i2c_bus.borrow_mut();
+        i2c.read(self.address, &mut read_buffer)
             .expect("[error] sensor read");
 
         self.process_raw_data(read_buffer)
