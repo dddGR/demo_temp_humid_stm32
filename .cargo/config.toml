@@ -31,3 +31,4 @@ DEFMT_LOG = "info"
 # Default bin to execute
 # TODO (-): change if change bin name
 rmain = "run --release --bin temp-humid"
+bmain = "build --release --bin temp-humid"
